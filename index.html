@@ -53,7 +53,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <!-- <meta name="viewport" content="width=device-width, initial-scale=1"> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Meal Planner</title>
 </head>
 <body>
@@ -84,6 +84,20 @@ document.getElementById("week").innerHTML = `
     `).join("")}
   </table>
 `;
+
+const inputs = document.querySelectorAll('[contenteditable="true"]');
+
+// Load saved meals
+inputs.forEach((input, index) => {
+  input.textContent = localStorage.getItem("meal-" + index) || "";
+});
+
+// Automatically save when typing
+inputs.forEach((input, index) => {
+  input.addEventListener("input", () => {
+    localStorage.setItem("meal-" + index, input.textContent);
+  });
+});
 </script>
 
 </body>
