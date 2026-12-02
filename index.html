@@ -1,0 +1,88 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  h1 {
+  text-align: center;
+  font-family: cursive;
+  font-weight: bold;
+  color: black;
+}
+
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 5px;
+    border: 2px solid #e8cddd;
+    border-radius: 16px;
+    padding: 20px;
+    background-color: #fff7fb;
+    overflow: hidden;
+  }
+
+  th, td {
+    padding: clamp(6px, 2vw, 20px);
+    height: clamp(65px, 12vw, 110px);
+    overflow-wrap: anywhere;
+    text-align: center;
+    border: 1px solid #e8cddd;
+    border-radius: 12px;
+  }
+
+  th {
+    background-color: #f8e8f1;
+  }
+
+  td {
+    background-color: #fffafd;
+  }
+
+  @media (max-width: 600px) {
+    th, td {
+      font-size: 12px;
+      padding: 5px;
+    }
+  }
+</style>
+
+
+<head>
+    <meta charset="UTF-8">
+    <title>Meal Planner</title>
+</head>
+<body>
+
+    <h1>Weekly Meal Planner</h1>
+
+
+<div id="week"></div>
+
+<script>
+const meals = ["Breakfast", "Lunch", "Dinner", "Snacks"];
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+document.getElementById("week").innerHTML = `
+  <table>
+    <tr>
+      <th>Day</th>
+      ${meals.map(meal => `<th>${meal}</th>`).join("")}
+    </tr>
+
+    ${days.map(day => `
+      <tr>
+        <td>${day}</td>
+        ${meals.map(() => `
+          <td contenteditable="true"></td>
+        `).join("")}
+      </tr>
+    `).join("")}
+  </table>
+`;
+</script>
+
+</body>
+</html>
