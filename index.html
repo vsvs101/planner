@@ -101,7 +101,6 @@
 
 <div class="controls">
   <button onclick="clearWeek()">🗑️ Clear Week</button>
-  <button onclick="takeScreenshot()">📸 Screenshot</button>
 </div>
 <div id="week"></div>
 
@@ -150,18 +149,6 @@ function clearWeek() {
         localStorage.removeItem("meal-" + index);
     });
   }
-}
-
-// Take a screenshot
-function takeScreenshot() {
-  html2canvas(document.getElementById("week"), {
-    scale: 2
-  }).then(canvas => {
-    const link = document.createElement("a");
-    link.download = "My-Meal-Planner.png";
-    link.href = canvas.toDataURL("image/png");
-    link.click();
-  });
 }
 
 </script>
