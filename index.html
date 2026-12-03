@@ -48,19 +48,44 @@
       padding: 5px;
     }
   }
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 15px;
+  flex-wrap: wrap;
+}
+
+.controls button {
+  background-color: #f8e8f1;
+  border: 1px solid #e8cddd;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 15px;
+  cursor: pointer;
+}
 </style>
 
+<script
+  src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
+  crossorigin="anonymous">
+</script>
 
 <head>
     <meta charset="UTF-8">
-    <!-- <meta name="viewport" content="width=device-width, initial-scale=1"> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Meal Planner</title>
 </head>
 <body>
 
-    <h1>Weekly Meal Planner</h1>
+<h1>Weekly Meal Planner</h1>
 
 
+<div class="controls">
+  <button onclick="clearWeek()">🗑️ Clear Week</button>
+  <button onclick="takeScreenshot()">📸 Screenshot</button>
+</div>
 <div id="week"></div>
 
 <script>
@@ -98,6 +123,31 @@ inputs.forEach((input, index) => {
     localStorage.setItem("meal-" + index, input.textContent);
   });
 });
+
+
+// Clear the current week's meals
+function clearWeek() {
+  if (confirm("Are you sure you want to clear this week?")) {
+    document.querySelectorAll('[contenteditable="true"]')
+      .forEach((box, index) => {
+        box.textContent = "";
+        localStorage.removeItem("meal-" + index);
+      });
+  }
+}
+
+// Take a screenshot
+function takeScreenshot() {
+  html2canvas(document.getElementById("week"), {
+    scale: 2
+  }).then(canvas => {
+    const link = document.createElement("a");
+    link.download = "My-Meal-Planner.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  });
+}
+
 </script>
 
 </body>
