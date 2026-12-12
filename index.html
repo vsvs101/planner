@@ -91,7 +91,16 @@
 </div>
 <div id="week"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+
+
+const supabaseUrl = "https://unrenybmyaariwkzqwcz.supabase.co";
+const supabaseKey = "sb_publishable_34-8xJ3SpehnAM-YNHck2w_dJSpPaDl";
+
+const db = window.supabase.createClient(supabaseUrl, supabaseKey);
+
 const meals = ["Breakfast", "Lunch", "Dinner", "Snacks"];
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -101,41 +110,134 @@ document.getElementById("week").innerHTML = `
       <th>Day</th>
       ${meals.map(meal => `<th>${meal}</th>`).join("")}
     </tr>
-
     ${days.map(day => `
-      <tr>
+      <tr data-day="${day}">
         <td>${day}</td>
-        ${meals.map(() => `
-            <td contenteditable="true"></td>        
+        ${meals.map(meal => `
+          <td contenteditable="true" data-meal="${meal.toLowerCase()}"></td>
         `).join("")}
       </tr>
     `).join("")}
   </table>
 `;
 
-const inputs = document.querySelectorAll('[contenteditable="true"]');
+async function loadMeals() {
+  const { data, error } = await db
+    .from("weekly_meals")
+    .select("*");
 
-// Load saved meals
-inputs.forEach((input, index) => {
-input.textContent = localStorage.getItem("meal-" + index) || "";
-});
+  if (error) {
+    console.error("Could not load meals:", error);
+    alert("Couldn't load meals. Check your Supabase settings.");
+    return;
+  }
 
-// Automatically save when typing
-inputs.forEach((input, index) => {
- input.addEventListener("input", () => {
-localStorage.setItem("meal-" + index, input.textContent);
+  const missingDays = days
+    .filter(day => !data.some(row => row.day === day))
+    .map(day => ({
+      day,
+      breakfast: "",
+      lunch: "",
+      dinner: "",
+      snacks: ""
+    }));
+
+  if (missingDays.length) {
+    const { error: insertError } = await db
+      .from("weekly_meals")
+      .insert(missingDays);
+
+    if (insertError) {
+      console.error("Could not create days:", insertError);
+      return;
+    }
+  }
+
+  const { data: allMeals, error: reloadError } = await db
+    .from("weekly_meals")
+    .select("*");
+
+  if (reloadError) {
+    console.error(reloadError);
+    return;
+  }
+
+  allMeals.forEach(updateScreen);
+}
+
+function updateScreen(row) {
+  const dayRow = document.querySelector(`[data-day="${row.day}"]`);
+  if (!dayRow) return;
+
+  meals.forEach(meal => {
+    const cell = dayRow.querySelector(
+      `[data-meal="${meal.toLowerCase()}"]`
+    );
+    if (cell && document.activeElement !== cell) {
+      cell.textContent = row[meal.toLowerCase()] || "";
+    }
+  });
+}
+
+// Save changes to Supabase
+document.querySelectorAll('[contenteditable="true"]').forEach(cell => {
+  cell.addEventListener("input", async () => {
+    const day = cell.closest("tr").dataset.day;
+    const meal = cell.dataset.meal;
+
+    const { error } = await db
+      .from("weekly_meals")
+      .update({ [meal]: cell.textContent })
+      .eq("day", day);
+
+    if (error) {
+      console.error("Could not save meal:", error);
+    }
   });
 });
 
+// Receive changes made by other people
+db.channel("meal-planner-changes")
+  .on(
+    "postgres_changes",
+    {
+      event: "*",
+      schema: "public",
+      table: "weekly_meals"
+    },
+    payload => {
+      if (payload.new && payload.new.day) {
+        updateScreen(payload.new);
+      }
+    }
+  )
+  .subscribe();
 
-// Clear the current week's meals
-function clearWeek() {
+loadMeals();
+
+// Clear the current week
+async function clearWeek() {
   if (confirm("Are you sure you want to clear this week?")) {
+    for (const day of days) {
+      const { error } = await db
+        .from("weekly_meals")
+        .update({
+          breakfast: "",
+          lunch: "",
+          dinner: "",
+          snacks: ""
+        })
+        .eq("day", day);
+
+      if (error) {
+        console.error("Could not clear meals:", error);
+        alert("There was a problem clearing the week.");
+        return;
+      }
+    }
+
     document.querySelectorAll('[contenteditable="true"]')
-    .forEach((box, index) => {
-        box.textContent = "";
-        localStorage.removeItem("meal-" + index);
-    });
+      .forEach(cell => cell.textContent = "");
   }
 }
 
